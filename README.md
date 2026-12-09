@@ -16,7 +16,7 @@ Import-Certificate -FilePath $catalogCertificate -CertStoreLocation Cert:\LocalM
 winget source add --name shrimply --arg https://soirihiroka.github.io/shrimply-winget/ --type Microsoft.PreIndexed.Package
 ```
 
-Install or upgrade from a regular terminal.
+Install or upgrade from a regular terminal. To run the editor with `shrimply`, open a new terminal after installing.
 
 ```powershell
 winget install --source shrimply --id Soirihiroka.Shrimply.Dev --exact

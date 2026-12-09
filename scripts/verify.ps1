@@ -25,8 +25,10 @@ for ($attempt = 0; $attempt -lt 12; $attempt++) {
 if ((Get-FileHash $served).Hash -ne $expected) { throw 'The deployed catalog does not match this build.' }
 
 $publicCertificate = Import-Certificate -FilePath (Resolve-Path 'catalog.cer').Path -CertStoreLocation Cert:\LocalMachine\TrustedPeople
+$sourceAdded = $false
 try {
     winget source add --name $source --arg $env:SOURCE_URL --type Microsoft.PreIndexed.Package --disable-interactivity
+    $sourceAdded = $true
     winget show --source $source --id $id --exact --version $versions[0] --disable-interactivity
 
     $initialVersion = $versions[[Math]::Min(1, $versions.Count - 1)]
@@ -35,13 +37,15 @@ try {
         winget upgrade --source $source --id $id --exact --version $versions[0] --disable-interactivity
     }
 
-    $launcher = Get-ChildItem "$env:LOCALAPPDATA\Microsoft\WinGet\Packages\$id*\shrimply.exe" -File
-    if (@($launcher).Count -ne 1) { throw 'Expected one installed Shrimply launcher.' }
-    $versionOutput = & $launcher.FullName --version
-    if ($versionOutput -notmatch '^shrimply dev-') { throw 'The installed launcher did not report a Dev build.' }
+    $env:Path += ";" + [Environment]::GetEnvironmentVariable("Path", "User")
+    $versionOutput = & shrimply.exe --version
+    $commit = $catalog[$versions[0]].tag.Split('-')[-1].Substring(0, 7)
+    if ($versionOutput -notmatch "^shrimply dev-.+-\($commit\)$") {
+        throw "Unexpected installed Shrimply version: $versionOutput"
+    }
     winget uninstall --source $source --id $id --exact --disable-interactivity
 }
 finally {
-    winget source remove --name $source --disable-interactivity
+    if ($sourceAdded) { winget source remove --name $source --disable-interactivity }
     Remove-Item -LiteralPath "Cert:\LocalMachine\TrustedPeople\$($publicCertificate.Thumbprint)"
 }
