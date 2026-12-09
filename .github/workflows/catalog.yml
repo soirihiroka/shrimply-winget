@@ -1,0 +1,130 @@
+name: Publish WinGet catalog
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+  schedule:
+    - cron: '13,43 * * * *'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: winget-catalog
+
+env:
+  TZ: UTC
+  SOURCE_URL: https://soirihiroka.github.io/shrimply-winget/
+
+jobs:
+  releases:
+    runs-on: ubuntu-slim
+    timeout-minutes: 5
+    outputs:
+      publish: ${{ steps.releases.outputs.publish }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - name: Find published Windows builds
+        id: releases
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          gh api 'repos/soirihiroka/shrimply/releases?per_page=50' | python3 scripts/catalog.py build
+          if [[ "$GITHUB_EVENT_NAME" == schedule ]] &&
+              curl -fsS --max-time 20 "${SOURCE_URL}catalog.json" -o "$RUNNER_TEMP/deployed.json" &&
+              cmp -s build/catalog.json "$RUNNER_TEMP/deployed.json"; then
+            echo 'publish=false' >> "$GITHUB_OUTPUT"
+          else
+            echo 'publish=true' >> "$GITHUB_OUTPUT"
+          fi
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        if: steps.releases.outputs.publish == 'true'
+        with:
+          name: manifests
+          path: build
+          if-no-files-found: error
+
+  build:
+    needs: releases
+    if: needs.releases.outputs.publish == 'true'
+    runs-on: windows-2025
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+        with:
+          name: manifests
+          path: build
+      - run: ./scripts/build-index.ps1
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: unsigned-catalog
+          path: |
+            site/source.msix
+            site/*.yaml
+            site/catalog.json
+            site/catalog.cer
+          if-no-files-found: error
+
+  sign:
+    needs: build
+    runs-on: windows-2025
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+        with:
+          name: unsigned-catalog
+          path: site
+      - run: ./scripts/sign-index.ps1
+        env:
+          CATALOG_SIGNING_PFX: ${{ secrets.CATALOG_SIGNING_PFX }}
+          CATALOG_SIGNING_PASSWORD: ${{ secrets.CATALOG_SIGNING_PASSWORD }}
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: signed-catalog
+          path: site
+          if-no-files-found: error
+
+  deploy:
+    needs: sign
+    runs-on: ubuntu-slim
+    timeout-minutes: 10
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.pages.outputs.page_url }}
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+        with:
+          name: signed-catalog
+          path: site
+      - uses: actions/upload-pages-artifact@7b1f4a764d45c48632c6b24a0339c27f5614fb0b # v4
+        with:
+          path: site
+      - uses: actions/deploy-pages@d6db90164ac5ed86f2b6aed7e0febac5b3c0c03e # v4
+        id: pages
+
+  verify:
+    needs: deploy
+    runs-on: windows-2025
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+        with:
+          name: signed-catalog
+          path: build
+      - run: ./scripts/verify.ps1
