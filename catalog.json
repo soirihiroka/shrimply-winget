@@ -1,4 +1,14 @@
 {
+  "20261211.070305": {
+    "tag": "dev-20261211T070305Z-0.2.1-eb160a689109",
+    "url": "https://github.com/soirihiroka/shrimply/releases/download/dev-20261211T070305Z-0.2.1-eb160a689109/shrimply-windows-x86_64.zip",
+    "sha256": "c01eb1f40a0e00089a737cb29488ce5a3ec17920a3e2f568334b93ef05dfa370"
+  },
+  "20261211.033803": {
+    "tag": "dev-20261211T033803Z-0.2.1-f07c3d1b135f",
+    "url": "https://github.com/soirihiroka/shrimply/releases/download/dev-20261211T033803Z-0.2.1-f07c3d1b135f/shrimply-windows-x86_64.zip",
+    "sha256": "1f18a90453b517c3089465e41c66650f4cb84336ac346d22b48bc6e3ba524c09"
+  },
   "20261210.224806": {
     "tag": "dev-20261210T224806Z-0.2.1-579cb797f50a",
     "url": "https://github.com/soirihiroka/shrimply/releases/download/dev-20261210T224806Z-0.2.1-579cb797f50a/shrimply-windows-x86_64.zip",
@@ -38,15 +48,5 @@
     "tag": "dev-20261209T181638Z-0.2.1-a61714510e02",
     "url": "https://github.com/soirihiroka/shrimply/releases/download/dev-20261209T181638Z-0.2.1-a61714510e02/shrimply-windows-x86_64.zip",
     "sha256": "309b324cad4dacc1cef0d03dc03715f00b8d74f85866cb45a714975b6e7582c1"
-  },
-  "20261209.112417": {
-    "tag": "dev-20261209T112417Z-0.2.1-e33206e67086",
-    "url": "https://github.com/soirihiroka/shrimply/releases/download/dev-20261209T112417Z-0.2.1-e33206e67086/shrimply-windows-x86_64.zip",
-    "sha256": "4df346c8c43b3c7cde4463a1551990034c78810d0042c35a7198aa084d08a884"
-  },
-  "20261209.102503": {
-    "tag": "dev-20261209T102503Z-0.2.1-1a48e4a0d23b",
-    "url": "https://github.com/soirihiroka/shrimply/releases/download/dev-20261209T102503Z-0.2.1-1a48e4a0d23b/shrimply-windows-x86_64.zip",
-    "sha256": "80734fd36c6b55aad9737cf9ad11994871b81b570d00e630654f8a82209682e9"
   }
 }
