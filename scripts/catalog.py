@@ -5,55 +5,86 @@ from datetime import datetime, timezone
 from pathlib import Path
 
 REPOSITORY = "https://github.com/soirihiroka/shrimply"
-PACKAGE = "Soirihiroka.Shrimply.Dev"
-ASSET = "shrimply-windows-x86_64.zip"
+CHANNELS = (
+    {
+        "channel": "tumbleweed",
+        "package": "Soirihiroka.Shrimply.Tumbleweed",
+        "name": "Shrimply Tumbleweed",
+        "alias": "shrimply",
+        "prerelease": False,
+        "assets": ("shrimply-windows-x86_64.zip",),
+        "description": "Tested rolling builds of the Shrimply video editor.",
+    },
+    {
+        "channel": "dev",
+        "package": "Soirihiroka.Shrimply.Dev",
+        "name": "Shrimply Dev",
+        "alias": "shrimply-dev",
+        "prerelease": True,
+        "assets": ("shrimply-dev-windows-x86_64.zip", "shrimply-windows-x86_64.zip"),
+        "description": "Development builds of the Shrimply video editor.",
+    },
+)
 
 destination = Path(sys.argv[1])
 manifests = destination / "manifests"
 manifests.mkdir(parents=True)
-builds = {}
+releases = json.load(sys.stdin)
+catalog = {}
 
-for release in json.load(sys.stdin):
-    tag = release["tag_name"]
-    match = re.fullmatch(r"dev-(\d{8}T\d{6}Z)-\d+\.\d+\.\d+-[0-9a-f]{12}", tag)
-    if release["draft"] or not release["prerelease"] or not match:
-        continue
-    for asset in release["assets"]:
-        if asset["name"] != ASSET or asset["state"] != "uploaded":
+for spec in CHANNELS:
+    prefix = spec["channel"]
+    pattern = re.compile(rf"{re.escape(prefix)}-(\d{{8}}T\d{{6}}Z)-\d+\.\d+\.\d+-[0-9a-f]{{12}}")
+    builds = {}
+    for release in releases:
+        tag = release["tag_name"]
+        match = pattern.fullmatch(tag)
+        if release["draft"] or bool(release["prerelease"]) != spec["prerelease"] or not match:
             continue
-        url = f"{REPOSITORY}/releases/download/{tag}/{ASSET}"
-        digest = re.fullmatch(r"sha256:([0-9a-f]{64})", asset["digest"] or "")
-        if not digest or asset["browser_download_url"] != url:
+        uploaded = {
+            asset["name"]: asset
+            for asset in release["assets"]
+            if asset["state"] == "uploaded"
+        }
+        chosen = next((uploaded[name] for name in spec["assets"] if name in uploaded), None)
+        if chosen is None:
+            continue
+        asset_name = chosen["name"]
+        url = f"{REPOSITORY}/releases/download/{tag}/{asset_name}"
+        digest = re.fullmatch(r"sha256:([0-9a-f]{64})", chosen["digest"] or "")
+        if not digest or chosen["browser_download_url"] != url:
             raise SystemExit(f"Invalid asset metadata for {tag}")
         timestamp = datetime.strptime(match[1], "%Y%m%dT%H%M%SZ").replace(tzinfo=timezone.utc)
         version = timestamp.strftime("%Y%m%d.%H%M%S")
         if version in builds:
-            raise SystemExit(f"Several Windows builds have version {version}")
+            raise SystemExit(f"Several {spec['name']} builds have version {version}")
         builds[version] = {"tag": tag, "url": url, "sha256": digest[1]}
 
-versions = sorted(builds, reverse=True)[:10]
-if not versions:
-    raise SystemExit("No published Shrimply Dev Windows ZIP found")
+    versions = sorted(builds, reverse=True)[:10]
+    if not versions:
+        continue
 
-for version in versions:
-    build = builds[version]
-    (manifests / f"{PACKAGE}.{version}.yaml").write_text(
-        f"""PackageIdentifier: {PACKAGE}
+    package = spec["package"]
+    catalog[package] = {version: builds[version] for version in versions}
+    for version in versions:
+        build = builds[version]
+        (manifests / f"{package}.{version}.yaml").write_text(
+            f"""PackageIdentifier: {package}
 PackageVersion: "{version}"
 PackageLocale: en-US
 Publisher: soirihiroka
 PublisherUrl: {REPOSITORY}
-PackageName: Shrimply Dev
+PackageName: {spec['name']}
 PackageUrl: https://shrimply.pages.dev/
 License: GPL-3.0-or-later
 LicenseUrl: {REPOSITORY}/blob/main/LICENSE
-ShortDescription: Development builds of the Shrimply video editor.
+ShortDescription: {spec['description']}
 ReleaseNotesUrl: {REPOSITORY}/releases/tag/{build['tag']}
 InstallerType: zip
 NestedInstallerType: portable
 NestedInstallerFiles:
   - RelativeFilePath: shrimply.exe
-    PortableCommandAlias: shrimply
+    PortableCommandAlias: {spec['alias']}
 ArchiveBinariesDependOnPath: true
 Installers:
   - Architecture: x64
@@ -62,10 +93,13 @@ Installers:
 ManifestType: singleton
 ManifestVersion: 1.9.0
 """,
-        encoding="utf-8",
-    )
+            encoding="utf-8",
+        )
+
+if not catalog:
+    raise SystemExit("No published Shrimply Windows ZIP found")
 
 (destination / "catalog.json").write_text(
-    json.dumps({version: builds[version] for version in versions}, indent=2) + "\n",
+    json.dumps(catalog, indent=2) + "\n",
     encoding="utf-8",
 )
