@@ -13,7 +13,7 @@ CHANNELS = (
         "alias": "shrimply",
         "prerelease": False,
         "assets": ("shrimply-windows-x86_64.zip",),
-        "description": "Tested rolling builds of the Shrimply video editor.",
+        "description": "Rolling builds of the Shrimply video editor.",
     },
     {
         "channel": "dev",
