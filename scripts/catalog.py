@@ -37,9 +37,14 @@ for spec in CHANNELS:
     pattern = re.compile(rf"{re.escape(prefix)}-(\d{{8}}T\d{{6}}Z)-\d+\.\d+\.\d+-[0-9a-f]{{12}}")
     builds = {}
     for release in releases:
+        if release["draft"] or bool(release["prerelease"]) != spec["prerelease"]:
+            continue
         tag = release["tag_name"]
-        match = pattern.fullmatch(tag)
-        if release["draft"] or bool(release["prerelease"]) != spec["prerelease"] or not match:
+        if match := pattern.fullmatch(tag):
+            timestamp = datetime.strptime(match[1], "%Y%m%dT%H%M%SZ").replace(tzinfo=timezone.utc)
+        elif prefix == "tumbleweed" and re.fullmatch(r"tumbleweed-\d+\.\d+\.\d+", tag):
+            timestamp = datetime.fromisoformat(release["published_at"]).astimezone(timezone.utc)
+        else:
             continue
         uploaded = {
             asset["name"]: asset
@@ -54,7 +59,6 @@ for spec in CHANNELS:
         digest = re.fullmatch(r"sha256:([0-9a-f]{64})", chosen["digest"] or "")
         if not digest or chosen["browser_download_url"] != url:
             raise SystemExit(f"Invalid asset metadata for {tag}")
-        timestamp = datetime.strptime(match[1], "%Y%m%dT%H%M%SZ").replace(tzinfo=timezone.utc)
         version = timestamp.strftime("%Y%m%d.%H%M%S")
         if version in builds:
             raise SystemExit(f"Several {spec['name']} builds have version {version}")
