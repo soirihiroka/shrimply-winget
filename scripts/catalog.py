@@ -5,6 +5,8 @@ from datetime import datetime, timezone
 from pathlib import Path
 
 REPOSITORY = "https://github.com/soirihiroka/shrimply"
+# Dev ZIPs through 4bfd811ba shared the Tumbleweed launcher name.
+LAST_SHARED_LAUNCHER_VERSION = "20261227.064406"
 CHANNELS = (
     {
         "tag": re.compile(r"tumbleweed-\d+\.\d+\.\d+"),
@@ -73,6 +75,7 @@ for spec in CHANNELS:
     catalog[package] = {version: builds[version] for version in versions}
     for version in versions:
         build = builds[version]
+        launcher = "shrimply" if version <= LAST_SHARED_LAUNCHER_VERSION else spec["alias"]
         (manifests / f"{package}.{version}.yaml").write_text(
             f"""PackageIdentifier: {package}
 PackageVersion: "{version}"
@@ -88,8 +91,9 @@ ReleaseNotesUrl: {REPOSITORY}/releases/tag/{build['tag']}
 InstallerType: zip
 NestedInstallerType: portable
 NestedInstallerFiles:
-  - RelativeFilePath: shrimply.exe
+  - RelativeFilePath: {launcher}.exe
     PortableCommandAlias: {spec['alias']}
+ArchiveBinariesDependOnPath: true
 Installers:
   - Architecture: x64
     InstallerUrl: {build['url']}
