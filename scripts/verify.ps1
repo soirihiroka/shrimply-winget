@@ -35,9 +35,9 @@ try {
 
     foreach ($entry in $channels) {
         $id = $entry.Id
-        if (!$catalog.ContainsKey($id)) { continue }
         $builds = $catalog[$id]
         $versions = @($builds.Keys | Sort-Object -Descending)
+        $entry.Commit = $builds[$versions[0]].commit.Substring(0, 7)
         winget show --source $source --id $id --exact --version $versions[0] --disable-interactivity
 
         $initialVersion = $versions[[Math]::Min(1, $versions.Count - 1)]
@@ -48,18 +48,11 @@ try {
         }
     }
 
-    if ($installed.Count -eq 0) { throw 'No Shrimply WinGet packages were verified.' }
-
     $env:Path += ";" + [Environment]::GetEnvironmentVariable("Path", "User")
     foreach ($entry in $channels) {
-        $id = $entry.Id
-        if (!$catalog.ContainsKey($id)) { continue }
-        $builds = $catalog[$id]
-        $versions = @($builds.Keys | Sort-Object -Descending)
         $versionOutput = & "$($entry.Alias).exe" --version
-        $commit = $builds[$versions[0]].tag.Split('-')[-1].Substring(0, 7)
-        if ($versionOutput -notmatch "^shrimply $($entry.Channel)-.+-\($commit\)$") {
-            throw "Unexpected installed Shrimply version for ${id}: $versionOutput"
+        if ($versionOutput -notmatch "^shrimply $($entry.Channel)-.+-\($($entry.Commit)\)$") {
+            throw "Unexpected installed Shrimply version for $($entry.Id): $versionOutput"
         }
     }
 }

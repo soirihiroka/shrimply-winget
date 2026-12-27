@@ -7,7 +7,7 @@ from pathlib import Path
 REPOSITORY = "https://github.com/soirihiroka/shrimply"
 CHANNELS = (
     {
-        "channel": "tumbleweed",
+        "tag": re.compile(r"tumbleweed-\d+\.\d+\.\d+"),
         "package": "Soirihiroka.Shrimply.Tumbleweed",
         "name": "Shrimply Tumbleweed",
         "alias": "shrimply",
@@ -16,7 +16,7 @@ CHANNELS = (
         "description": "Rolling builds of the Shrimply video editor.",
     },
     {
-        "channel": "dev",
+        "tag": re.compile(r"dev-(\d{8}T\d{6}Z)-\d+\.\d+\.\d+-[0-9a-f]{12}"),
         "package": "Soirihiroka.Shrimply.Dev",
         "name": "Shrimply Dev",
         "alias": "shrimply-dev",
@@ -33,12 +33,10 @@ releases = json.load(sys.stdin)
 catalog = {}
 
 for spec in CHANNELS:
-    prefix = spec["channel"]
-    pattern = re.compile(rf"{re.escape(prefix)}-(\d{{8}}T\d{{6}}Z)-\d+\.\d+\.\d+-[0-9a-f]{{12}}")
     builds = {}
     for release in releases:
         tag = release["tag_name"]
-        match = pattern.fullmatch(tag)
+        match = spec["tag"].fullmatch(tag)
         if release["draft"] or bool(release["prerelease"]) != spec["prerelease"] or not match:
             continue
         uploaded = {
@@ -54,15 +52,22 @@ for spec in CHANNELS:
         digest = re.fullmatch(r"sha256:([0-9a-f]{64})", chosen["digest"] or "")
         if not digest or chosen["browser_download_url"] != url:
             raise SystemExit(f"Invalid asset metadata for {tag}")
-        timestamp = datetime.strptime(match[1], "%Y%m%dT%H%M%SZ").replace(tzinfo=timezone.utc)
+        # Preserve existing Dev versions. Tumbleweed now uses plain version tags.
+        if spec["prerelease"]:
+            timestamp = datetime.strptime(match[1], "%Y%m%dT%H%M%SZ").replace(tzinfo=timezone.utc)
+        else:
+            timestamp = datetime.fromisoformat(release["published_at"]).astimezone(timezone.utc)
+        commit = release["target_commitish"]
+        if not re.fullmatch(r"[0-9a-f]{40}", commit):
+            raise SystemExit(f"Expected a commit SHA for {tag}")
         version = timestamp.strftime("%Y%m%d.%H%M%S")
         if version in builds:
             raise SystemExit(f"Several {spec['name']} builds have version {version}")
-        builds[version] = {"tag": tag, "url": url, "sha256": digest[1]}
+        builds[version] = {"tag": tag, "commit": commit, "url": url, "sha256": digest[1]}
 
     versions = sorted(builds, reverse=True)[:10]
     if not versions:
-        continue
+        raise SystemExit(f"No published Windows ZIP found for {spec['name']}")
 
     package = spec["package"]
     catalog[package] = {version: builds[version] for version in versions}
@@ -85,7 +90,6 @@ NestedInstallerType: portable
 NestedInstallerFiles:
   - RelativeFilePath: shrimply.exe
     PortableCommandAlias: {spec['alias']}
-ArchiveBinariesDependOnPath: true
 Installers:
   - Architecture: x64
     InstallerUrl: {build['url']}
@@ -95,9 +99,6 @@ ManifestVersion: 1.9.0
 """,
             encoding="utf-8",
         )
-
-if not catalog:
-    raise SystemExit("No published Shrimply Windows ZIP found")
 
 (destination / "catalog.json").write_text(
     json.dumps(catalog, indent=2) + "\n",

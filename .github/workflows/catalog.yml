@@ -33,7 +33,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         shell: bash
         run: |
-          gh api 'repos/soirihiroka/shrimply/releases?per_page=50' | python3 scripts/catalog.py build
+          gh api --paginate --slurp 'repos/soirihiroka/shrimply/releases?per_page=100' | jq 'add' | python3 scripts/catalog.py build
           if [[ "$GITHUB_EVENT_NAME" == schedule ]] &&
               cmp -s build/catalog.json catalog.json &&
               curl -fsS --max-time 20 "${SOURCE_URL}catalog.json" -o "$RUNNER_TEMP/deployed.json" &&
@@ -156,5 +156,5 @@ jobs:
           export GIT_AUTHOR_DATE="$stamp" GIT_COMMITTER_DATE="$stamp"
           git -c user.name='github-actions[bot]' \
               -c user.email='41898282+github-actions[bot]@users.noreply.github.com' \
-              commit -m 'Update the Shrimply Dev catalog'
+              commit -m 'Update the Shrimply WinGet catalog'
           git push origin HEAD:main
