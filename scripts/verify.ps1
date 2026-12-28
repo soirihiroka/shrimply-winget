@@ -9,11 +9,11 @@ $channels = @(
     @{ Id = 'Soirihiroka.Shrimply.Dev'; Alias = 'shrimply-dev'; Channel = 'dev' }
 )
 
+$env:Path += ";$env:LOCALAPPDATA\Microsoft\WindowsApps"
 if (!$Local) {
     if (!(Get-Command winget -ErrorAction SilentlyContinue)) {
         Install-Module Microsoft.WinGet.Client -Repository PSGallery -Scope CurrentUser -Force
         Repair-WinGetPackageManager -Force
-        $env:Path += ";$env:LOCALAPPDATA\Microsoft\WindowsApps"
     }
 
     $served = Join-Path $env:RUNNER_TEMP 'source.msix'
@@ -60,7 +60,6 @@ try {
         }
     }
 
-    $env:Path += ";$env:LOCALAPPDATA\Microsoft\WindowsApps"
     foreach ($entry in $channels) {
         $id = $entry.Id
         $app = Get-AppxPackage -Name $id -ErrorAction Stop

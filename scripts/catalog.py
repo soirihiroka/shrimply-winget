@@ -70,13 +70,16 @@ for spec in CHANNELS:
         raise SystemExit(f"No published Windows ZIP found for {spec['name']}")
 
     package = spec["package"]
+    recorded = previous.get(package, {})
     # Start MSIX history with the upgrade pair and retain up to ten versions.
     catalog[package] = {
         version: builds[version] for version in versions
-        if version in versions[:2] or version in previous.get(package, {})
+        if version in versions[:2] or version in recorded
     }
 
     for version, build in catalog[package].items():
+        if version in recorded and recorded[version] != build:
+            raise SystemExit(f"Published source changed for {package} {version}")
         file = f"{package}.{version}.msix"
         packages.append({
             **build,
