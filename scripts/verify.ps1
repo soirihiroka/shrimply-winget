@@ -1,3 +1,5 @@
+param([switch]$Local)
+
 $ErrorActionPreference = 'Stop'
 $PSNativeCommandUseErrorActionPreference = $true
 $source = 'shrimply'
@@ -7,49 +9,70 @@ $channels = @(
     @{ Id = 'Soirihiroka.Shrimply.Dev'; Alias = 'shrimply-dev'; Channel = 'dev' }
 )
 
-if (!(Get-Command winget -ErrorAction SilentlyContinue)) {
-    Install-Module Microsoft.WinGet.Client -Repository PSGallery -Scope CurrentUser -Force
-    Repair-WinGetPackageManager -Force
-    $env:Path += ";$env:LOCALAPPDATA\Microsoft\WindowsApps"
-}
-
-$served = Join-Path $env:RUNNER_TEMP 'source.msix'
-$expected = (Get-FileHash 'build/source.msix').Hash
-for ($attempt = 0; $attempt -lt 12; $attempt++) {
-    try {
-        Invoke-WebRequest "$($env:SOURCE_URL)source.msix" -OutFile $served
-        if ((Get-FileHash $served).Hash -eq $expected) { break }
-    } catch {
-        if ($attempt -eq 11) { throw }
+if (!$Local) {
+    if (!(Get-Command winget -ErrorAction SilentlyContinue)) {
+        Install-Module Microsoft.WinGet.Client -Repository PSGallery -Scope CurrentUser -Force
+        Repair-WinGetPackageManager -Force
+        $env:Path += ";$env:LOCALAPPDATA\Microsoft\WindowsApps"
     }
-    Start-Sleep -Seconds 5
+
+    $served = Join-Path $env:RUNNER_TEMP 'source.msix'
+    $expected = (Get-FileHash 'build/source.msix').Hash
+    for ($attempt = 0; $attempt -lt 12; $attempt++) {
+        try {
+            Invoke-WebRequest "$($env:SOURCE_URL)source.msix" -OutFile $served
+            if ((Get-FileHash $served).Hash -eq $expected) { break }
+        } catch {
+            if ($attempt -eq 11) { throw }
+        }
+        Start-Sleep -Seconds 5
+    }
+    if ((Get-FileHash $served).Hash -ne $expected) { throw 'The deployed catalog does not match this build.' }
 }
-if ((Get-FileHash $served).Hash -ne $expected) { throw 'The deployed catalog does not match this build.' }
 
 $publicCertificate = Import-Certificate -FilePath (Resolve-Path 'catalog.cer').Path -CertStoreLocation Cert:\LocalMachine\TrustedPeople
 $sourceAdded = $false
 $installed = @()
 try {
-    winget source add --name $source --arg $env:SOURCE_URL --type Microsoft.PreIndexed.Package --disable-interactivity
-    $sourceAdded = $true
+    if (!$Local) {
+        winget source add --name $source --arg $env:SOURCE_URL --type Microsoft.PreIndexed.Package --disable-interactivity
+        $sourceAdded = $true
+    }
 
     foreach ($entry in $channels) {
         $id = $entry.Id
         $builds = $catalog[$id]
-        $versions = @($builds.Keys | Sort-Object -Descending)
+        $versions = @($builds.Keys | Sort-Object { [version]$_ } -Descending)
         $entry.Commit = $builds[$versions[0]].commit.Substring(0, 7)
-        winget show --source $source --id $id --exact --version $versions[0] --disable-interactivity
-
         $initialVersion = $versions[[Math]::Min(1, $versions.Count - 1)]
-        winget install --source $source --id $id --exact --version $initialVersion --scope user --disable-interactivity
+        if ($Local) {
+            Add-AppxPackage -Path "packages/$id.$initialVersion.msix"
+        } else {
+            winget install --source $source --id $id --exact --version $initialVersion --scope user --disable-interactivity
+        }
         $installed += $id
         if ($initialVersion -ne $versions[0]) {
-            winget upgrade --source $source --id $id --exact --version $versions[0] --disable-interactivity
+            if ($Local) {
+                Add-AppxPackage -Path "packages/$id.$($versions[0]).msix"
+            } else {
+                winget upgrade --source $source --id $id --exact --version $versions[0] --disable-interactivity
+            }
         }
     }
 
-    $env:Path += ";" + [Environment]::GetEnvironmentVariable("Path", "User")
+    $env:Path += ";$env:LOCALAPPDATA\Microsoft\WindowsApps"
     foreach ($entry in $channels) {
+        $id = $entry.Id
+        $app = Get-AppxPackage -Name $id -ErrorAction Stop
+        if ($app.PackageFamilyName -ne "${id}_deqaryqen20wg") { throw "Unexpected package identity for $id" }
+        $manifest = Get-AppxPackageManifest -Package $app.PackageFullName
+        $editor = $manifest.Package.Applications.Application
+        if ($editor.Extensions.Extension.FileTypeAssociation.SupportedFileTypes.FileType -notcontains '.shrimp' -or
+            $editor.Executable -ne "$($entry.Alias).exe") {
+            throw "Missing .shrimp association for $id"
+        }
+        $appId = "$($app.PackageFamilyName)!Editor"
+        if (!(Get-StartApps | Where-Object AppID -eq $appId)) { throw "Missing Start menu entry for $id" }
         $versionOutput = & "$($entry.Alias).exe" --version
         if ($versionOutput -notmatch "^shrimply $($entry.Channel)-.+-\($($entry.Commit)\)$") {
             throw "Unexpected installed Shrimply version for $($entry.Id): $versionOutput"
@@ -58,7 +81,11 @@ try {
 }
 finally {
     foreach ($id in $installed) {
-        winget uninstall --source $source --id $id --exact --disable-interactivity
+        if ($Local) {
+            Get-AppxPackage -Name $id | Remove-AppxPackage
+        } else {
+            winget uninstall --source $source --id $id --exact --disable-interactivity
+        }
     }
     if ($sourceAdded) { winget source remove --name $source --disable-interactivity }
     Remove-Item -LiteralPath "Cert:\LocalMachine\TrustedPeople\$($publicCertificate.Thumbprint)"
