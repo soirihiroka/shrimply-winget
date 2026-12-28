@@ -1,10 +1,12 @@
 # Shrimply for WinGet
 
-This source publishes Windows x64 Tumbleweed (`Soirihiroka.Shrimply.Tumbleweed`) and Dev (`Soirihiroka.Shrimply.Dev`) builds of [Shrimply](https://github.com/soirihiroka/shrimply). Both packages can be installed side by side (`shrimply` and `shrimply-dev`). GitHub Actions checks for new ZIPs at 13 and 43 minutes past each hour, UTC. WinGet downloads each ZIP from its tagged GitHub Release and checks its SHA-256.
+This source publishes Windows x64 Tumbleweed (`Soirihiroka.Shrimply.Tumbleweed`) and Dev (`Soirihiroka.Shrimply.Dev`) builds of [Shrimply](https://github.com/soirihiroka/shrimply). Both packages can be installed side by side (`shrimply` and `shrimply-dev`). GitHub Actions checks for new Windows ZIPs at 13 and 43 minutes past each hour, UTC. It verifies each release archive's SHA-256, packages the editor as a signed MSIX and publishes it to this repository's releases. WinGet verifies the MSIX checksum before installation.
+
+On the `dev` branch, CI checks both channels side by side and uploads only the newest signed Dev MSIX as a workflow artifact. It leaves the public catalog unchanged. After trusting `catalog.cer` as described below, open the downloaded MSIX in App Installer.
 
 ## Install
 
-Run this one-time setup in an administrator PowerShell window. It trusts the public certificate used to sign this catalog and registers the GitHub Pages source.
+Run this one-time setup in an administrator PowerShell window. It trusts the public certificate used to sign the catalog and editor packages and registers the GitHub Pages source.
 
 ```powershell
 $catalogCertificate = Join-Path $env:TEMP 'shrimply-winget-catalog.cer'
@@ -24,6 +26,8 @@ winget install --source shrimply --id Soirihiroka.Shrimply.Dev --exact
 winget upgrade --source shrimply --id Soirihiroka.Shrimply.Tumbleweed --exact
 winget upgrade --source shrimply --id Soirihiroka.Shrimply.Dev --exact
 ```
+
+Each channel appears in Start and registers for `.shrimplydb` projects and `.shrimp` snapshots. To choose a default, right-click a file in Explorer and select **Open with → Choose another app**. Windows manages the terminal commands under **App execution aliases**. The MSIX packages omit the standalone `ebi` command.
 
 See the [Windows requirements](https://shrimply.pages.dev/docs/editor/windows) for GPU and driver support.
 

@@ -44,6 +44,9 @@ try {
         $builds = $catalog[$id]
         $versions = @($builds.Keys | Sort-Object { [version]$_ } -Descending)
         $entry.Commit = $builds[$versions[0]].commit.Substring(0, 7)
+        if ($Local -and $entry.Channel -eq 'dev') {
+            "dev_package=packages/$id.$($versions[0]).msix" >> $env:GITHUB_OUTPUT
+        }
         $initialVersion = $versions[[Math]::Min(1, $versions.Count - 1)]
         if ($Local) {
             Add-AppxPackage -Path "packages/$id.$initialVersion.msix"
@@ -66,9 +69,10 @@ try {
         if ($app.PackageFamilyName -ne "${id}_deqaryqen20wg") { throw "Unexpected package identity for $id" }
         $manifest = Get-AppxPackageManifest -Package $app.PackageFullName
         $editor = $manifest.Package.Applications.Application
-        if ($editor.Extensions.Extension.FileTypeAssociation.SupportedFileTypes.FileType -notcontains '.shrimp' -or
+        $types = $editor.Extensions.Extension.FileTypeAssociation.SupportedFileTypes.FileType
+        if ($types -notcontains '.shrimplydb' -or $types -notcontains '.shrimp' -or
             $editor.Executable -ne "$($entry.Alias).exe") {
-            throw "Missing .shrimp association for $id"
+            throw "Missing project file associations for $id"
         }
         $appId = "$($app.PackageFamilyName)!Editor"
         if (!(Get-StartApps | Where-Object AppID -eq $appId)) { throw "Missing Start menu entry for $id" }

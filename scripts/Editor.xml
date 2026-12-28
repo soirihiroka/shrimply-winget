@@ -26,6 +26,7 @@
           <uap:FileTypeAssociation Name="shrimply-project">
             <uap:DisplayName>Shrimply Project</uap:DisplayName>
             <uap:SupportedFileTypes>
+              <uap:FileType>.shrimplydb</uap:FileType>
               <uap:FileType>.shrimp</uap:FileType>
             </uap:SupportedFileTypes>
           </uap:FileTypeAssociation>

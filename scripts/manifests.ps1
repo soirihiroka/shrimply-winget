@@ -31,6 +31,7 @@ PackageFamilyName: $($build.id)_deqaryqen20wg
 Commands:
   - $($build.alias)
 FileExtensions:
+  - shrimplydb
   - shrimp
 Installers:
   - Architecture: x64
