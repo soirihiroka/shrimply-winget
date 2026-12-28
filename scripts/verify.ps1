@@ -76,10 +76,17 @@ try {
         }
         $appId = "$($app.PackageFamilyName)!Editor"
         if (!(Get-StartApps | Where-Object AppID -eq $appId)) { throw "Missing Start menu entry for $id" }
-        $versionOutput = & "$($entry.Alias).exe" --version
+        $launcher = "$($entry.Alias).exe"
+        $versionOutput = & $launcher --version
         if ($versionOutput -notmatch "^shrimply $($entry.Channel)-.+-\($($entry.Commit)\)$") {
             throw "Unexpected installed Shrimply version for $($entry.Id): $versionOutput"
         }
+
+        # A normal desktop process must see files created by the packaged CLI.
+        $path = Join-Path $env:LOCALAPPDATA "$id project.shrimplydb"
+        & $launcher --project $path project create --name "File access"
+        if (!(Test-Path -LiteralPath $path -PathType Leaf)) { throw "Redirected project write for $id" }
+        Remove-Item -LiteralPath $path
     }
 }
 finally {

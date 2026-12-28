@@ -27,6 +27,8 @@ winget upgrade --source shrimply --id Soirihiroka.Shrimply.Tumbleweed --exact
 winget upgrade --source shrimply --id Soirihiroka.Shrimply.Dev --exact
 ```
 
+The editor runs as a full-trust desktop app with the current user's file permissions. On Windows 10 version 1903 and later, the package also disables AppData file redirection so other programs see the files Shrimply writes there.
+
 Each channel appears in Start and registers for `.shrimplydb` projects and `.shrimp` snapshots. To choose a default, right-click a file in Explorer and select **Open with → Choose another app**. Windows manages the terminal commands under **App execution aliases**. The MSIX packages omit the standalone `ebi` command.
 
 See the [Windows requirements](https://shrimply.pages.dev/docs/editor/windows) for GPU and driver support.
