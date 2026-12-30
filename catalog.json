@@ -38,6 +38,18 @@
     }
   },
   "Soirihiroka.Shrimply.Dev": {
+    "20261230.004445": {
+      "tag": "dev-20261230T004445Z-0.3.5-ace9abc020ae",
+      "commit": "ace9abc020aea5c6673d70ae5cb548f17847cdf5",
+      "url": "https://github.com/soirihiroka/shrimply/releases/download/dev-20261230T004445Z-0.3.5-ace9abc020ae/shrimply-dev-windows-x86_64.zip",
+      "sha256": "7215d589bcacb2eff1157087e2a9c8bac130b4767a1b02a39db4de92a4cd8b68"
+    },
+    "20261229.231506": {
+      "tag": "dev-20261229T231506Z-0.3.5-b7f56c8a8c15",
+      "commit": "b7f56c8a8c1539c513700db48b19d9344e0d39a9",
+      "url": "https://github.com/soirihiroka/shrimply/releases/download/dev-20261229T231506Z-0.3.5-b7f56c8a8c15/shrimply-dev-windows-x86_64.zip",
+      "sha256": "d2b5d1175809fb738887ffe6db6833c0fa5f7a047d7aaf4f2662f235af99cd36"
+    },
     "20261229.174139": {
       "tag": "dev-20261229T174139Z-0.3.5-ff6b87cc8a7a",
       "commit": "ff6b87cc8a7a5a2b9de4603d246cdaac70ed06dd",
@@ -85,18 +97,6 @@
       "commit": "fa585a6ab2e73258beb051588547499fc19b94c7",
       "url": "https://github.com/soirihiroka/shrimply/releases/download/dev-20261227T232215Z-0.3.5-fa585a6ab2e7/shrimply-dev-windows-x86_64.zip",
       "sha256": "d1d75e93a0a3707d7635ed2a26e03ed08db49449e770411a2f7e4c36ac5ae7f5"
-    },
-    "20261227.192016": {
-      "tag": "dev-20261227T192016Z-0.3.5-972acc947140",
-      "commit": "972acc9471407cbd9bb2126b0c75cf2438707030",
-      "url": "https://github.com/soirihiroka/shrimply/releases/download/dev-20261227T192016Z-0.3.5-972acc947140/shrimply-dev-windows-x86_64.zip",
-      "sha256": "d82ead79cd7bc3bdde5027e14c16524de1e9217c18ba5532e20e477a0629d0ee"
-    },
-    "20261227.083948": {
-      "tag": "dev-20261227T083948Z-0.3.5-da743556645c",
-      "commit": "da743556645c1cd0cb1b8f038e91ec12947551b7",
-      "url": "https://github.com/soirihiroka/shrimply/releases/download/dev-20261227T083948Z-0.3.5-da743556645c/shrimply-dev-windows-x86_64.zip",
-      "sha256": "6b5aff4ff24f151fd57fae64ab823477a2fd1a2cc9648e2b9d7aabdc8d3e5e9c"
     }
   }
 }
