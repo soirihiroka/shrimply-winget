@@ -38,6 +38,18 @@
     }
   },
   "Soirihiroka.Shrimply.Dev": {
+    "20270101.092854": {
+      "tag": "dev-20270101T092854Z-0.3.6-01723f43181e",
+      "commit": "01723f43181ef1002e72f01b3c97db40eb1f99f2",
+      "url": "https://github.com/soirihiroka/shrimply/releases/download/dev-20270101T092854Z-0.3.6-01723f43181e/shrimply-dev-windows-x86_64.zip",
+      "sha256": "06083a14b652ccecdea25b3a0ded0a00cc0100f33e4d3244c982d6d1028deea0"
+    },
+    "20270101.065133": {
+      "tag": "dev-20270101T065133Z-0.3.6-577129f29b15",
+      "commit": "577129f29b158dc566a9335ff1bc56268d8bfcb4",
+      "url": "https://github.com/soirihiroka/shrimply/releases/download/dev-20270101T065133Z-0.3.6-577129f29b15/shrimply-dev-windows-x86_64.zip",
+      "sha256": "a8e5b757bba47f015fdfceb0b670a18b67910a702bf7cc99224a26e688e92699"
+    },
     "20261231.232908": {
       "tag": "dev-20261231T232908Z-0.3.5-e329134eee27",
       "commit": "e329134eee27a74be209d9b13e0457c59f1b4b23",
@@ -85,18 +97,6 @@
       "commit": "ff6b87cc8a7a5a2b9de4603d246cdaac70ed06dd",
       "url": "https://github.com/soirihiroka/shrimply/releases/download/dev-20261229T174139Z-0.3.5-ff6b87cc8a7a/shrimply-dev-windows-x86_64.zip",
       "sha256": "f05f22f9c5bacda226420e33c3bd03e9a208f4209213057ee9705ab6a6e76529"
-    },
-    "20261229.005412": {
-      "tag": "dev-20261229T005412Z-0.3.5-aff3a1a9741d",
-      "commit": "aff3a1a9741d192e6d545521b7298bf955b7693a",
-      "url": "https://github.com/soirihiroka/shrimply/releases/download/dev-20261229T005412Z-0.3.5-aff3a1a9741d/shrimply-dev-windows-x86_64.zip",
-      "sha256": "aed3ef064de09fc06c358acda452df321670d09a1463e3e89108e0317fabbf5f"
-    },
-    "20261229.002646": {
-      "tag": "dev-20261229T002646Z-0.3.5-0c869668d382",
-      "commit": "0c869668d38282527dc6452730eb041a34f817b9",
-      "url": "https://github.com/soirihiroka/shrimply/releases/download/dev-20261229T002646Z-0.3.5-0c869668d382/shrimply-dev-windows-x86_64.zip",
-      "sha256": "fdd194e34e8865592207226666adedaa80e9fc724d4dc05822a91881aa2e224d"
     }
   }
 }
