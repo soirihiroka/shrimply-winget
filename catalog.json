@@ -1,5 +1,11 @@
 {
   "Soirihiroka.Shrimply.Tumbleweed": {
+    "20270101.222040": {
+      "tag": "tumbleweed-0.3.6",
+      "commit": "6b6e5245da42fe07414c7f5bb76ffd7dc1a9f223",
+      "url": "https://github.com/soirihiroka/shrimply/releases/download/tumbleweed-0.3.6/shrimply-windows-x86_64.zip",
+      "sha256": "93779722a2f61054bc57151fcdbed9765cc1e9b32a0f6336cf8b7ed9711cff7d"
+    },
     "20261227.055718": {
       "tag": "tumbleweed-0.3.5",
       "commit": "46aa80268f234c55bb02d0443b2b4d4a860732b1",
